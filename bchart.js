@@ -5,10 +5,11 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const PREFIX = 'bchart-';
-  const palette = ['#635bff', '#16a085', '#f39c12', '#e84393', '#3498db', '#e74c3c'];
+  const themes = { aurora:['#635bff','#16a085','#f39c12','#e84393','#3498db','#e74c3c'], ocean:['#1261a0','#1d91c0','#41b6c4','#7fcdbb','#c7e9b4','#225ea8'], sunset:['#e4572e','#f3a712','#d1495b','#8f3985','#f18805','#6c4ab6'], forest:['#176b52','#42a66c','#98c379','#c7d36f','#3e7c59','#245c4b'], mono:['#27364b','#44566c','#647891','#8394a8','#a8b4c2','#c5ced8'] };
+  const palette = themes.aurora;
   const css = `
     .bchart-root{font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#182033;position:relative;width:100%;min-width:0}
-    .bchart-svg{display:block;width:100%;height:auto;overflow:visible}
+    .bchart-svg{display:block;width:100%;height:auto;overflow:visible;font-family:Tahoma,"Segoe UI",sans-serif;direction:rtl}.bchart-axis{letter-spacing:0;unicode-bidi:plaintext}
     .bchart-grid{stroke:#e9edf4;stroke-width:1}.bchart-axis{fill:#788196;font-size:11px}
     .bchart-line{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
     .bchart-dot{stroke:#fff;stroke-width:2}.bchart-bar{rx:5;transition:opacity .15s}.bchart-bar:hover,.bchart-slice:hover{opacity:.78}
@@ -62,15 +63,15 @@
   function chart(container, data, opts) {
     if (typeof container === 'string') container = document.querySelector(container);
     if (!container) throw new Error('عنصر مقصد چارت پیدا نشد.');
-    opts = Object.assign({ type: 'bar', height: 300, colors: palette, showLegend: true, labelKey: null, valueKeys: null, seriesName: 'مقدار', formatValue: v => String(v) }, opts || {});
+    opts = Object.assign({ type: 'bar', height: 300, colors: null, theme: 'aurora', multiColor: false, showLegend: true, labelKey: null, valueKeys: null, seriesName: 'مقدار', formatValue: v => String(v) }, opts || {});
     const model = normalize(data, opts), type = String(opts.type).toLowerCase();
+    const colors = opts.colors || themes[opts.theme] || themes.aurora;
     if (!['bar','horizontalbar','stackedbar','line','area','pie','doughnut','scatter','radar'].includes(type)) throw new Error('نوع چارت پشتیبانی نمی‌شود: ' + type);
     addStyles(); container.innerHTML = ''; container.classList.add('bchart-root');
     if (!model.labels.length || !model.series.length) { container.innerHTML = '<div class="bchart-empty">داده‌ای برای نمایش وجود ندارد</div>'; return { destroy: () => { container.innerHTML = ''; } }; }
     const width = Math.max(320, Math.round(container.getBoundingClientRect().width || opts.width || 640)), height = Number(opts.height) || 300;
     const svg = el('svg', { viewBox: `0 0 ${width} ${height}`, class: 'bchart-svg', role: 'img', 'aria-label': opts.title || 'نمودار' }); container.appendChild(svg);
     const tip = document.createElement('div'); tip.className = 'bchart-tooltip'; tip.hidden = true; container.appendChild(tip);
-    const colors = opts.colors;
     const showTip = (node, name, label, value, event) => { node.addEventListener('pointerenter', e => { tip.textContent = `${name} · ${label}: ${opts.formatValue(value)}`; tip.hidden = false; }); node.addEventListener('pointermove', e => { const r = container.getBoundingClientRect(); tip.style.left = `${e.clientX-r.left}px`; tip.style.top = `${e.clientY-r.top}px`; }); node.addEventListener('pointerleave', () => { tip.hidden = true; }); };
     if (type === 'pie' || type === 'doughnut') {
       const vals = model.series[0].values.map(v => Math.max(0,v)), total = vals.reduce((a,b)=>a+b,0) || 1, cx=width/2, cy=height/2, radius=Math.min(width,height)*.36; let angle=-Math.PI/2;
@@ -91,14 +92,14 @@
       const x=i=>pad.l+(model.labels.length===1?pw/2:i*pw/(model.labels.length-1)), y=v=>pad.t+(max-v)*ph/span;
       const baseline=y(Math.max(0,min));
       model.series.forEach((s,si)=>{
-        if(type==='horizontalbar') { const row=ph/model.labels.length; s.values.forEach((v,i)=>{const bw=pw*(Math.abs(v)/Math.max(1,...all.map(Math.abs))), rect=el('rect',{x:pad.l,y:pad.t+i*row+si*row/model.series.length,width:Math.max(2,bw),height:Math.max(4,row*.68/model.series.length),fill:colors[si%colors.length],class:'bchart-bar'});svg.appendChild(rect);if(si===0)svg.appendChild(el('text',{x:pad.l-7,y:pad.t+(i+.65)*row,'text-anchor':'end',class:'bchart-axis'},model.labels[i]));showTip(rect,s.name,model.labels[i],v);}); }
-        else if(type==='bar' || type==='stackedbar') { const group= pw/model.labels.length, bw=Math.max(3,group*.72/(type==='stackedbar'?1:model.series.length)); s.values.forEach((v,i)=>{const bx=pad.l+i*group+(type==='stackedbar'?(group-bw)/2:(group-bw*model.series.length)/2+si*bw), stackBase=type==='stackedbar'?model.series.slice(0,si).reduce((a,ser)=>a+ser.values[i],0):0, by=y(v+stackBase), rect=el('rect',{x:bx,y:Math.min(by,y(stackBase)),width:bw-2,height:Math.max(1,Math.abs(y(stackBase)-by)),fill:colors[si%colors.length],class:'bchart-bar'});svg.appendChild(rect);showTip(rect,s.name,model.labels[i],v);}); }
+        if(type==='horizontalbar') { const row=ph/model.labels.length; s.values.forEach((v,i)=>{const bw=pw*(Math.abs(v)/Math.max(1,...all.map(Math.abs))), rect=el('rect',{x:pad.l,y:pad.t+i*row+si*row/model.series.length,width:Math.max(2,bw),height:Math.max(4,row*.68/model.series.length),fill:opts.multiColor?colors[i%colors.length]:colors[si%colors.length],class:'bchart-bar'});svg.appendChild(rect);if(si===0)svg.appendChild(el('text',{x:pad.l-7,y:pad.t+(i+.65)*row,'text-anchor':'end',class:'bchart-axis'},model.labels[i]));showTip(rect,s.name,model.labels[i],v);}); }
+        else if(type==='bar' || type==='stackedbar') { const group= pw/model.labels.length, bw=Math.max(3,group*.72/(type==='stackedbar'?1:model.series.length)); s.values.forEach((v,i)=>{const bx=pad.l+i*group+(type==='stackedbar'?(group-bw)/2:(group-bw*model.series.length)/2+si*bw), stackBase=type==='stackedbar'?model.series.slice(0,si).reduce((a,ser)=>a+ser.values[i],0):0, by=y(v+stackBase), rect=el('rect',{x:bx,y:Math.min(by,y(stackBase)),width:bw-2,height:Math.max(1,Math.abs(y(stackBase)-by)),fill:opts.multiColor&&type==='bar'?colors[i%colors.length]:colors[si%colors.length],class:'bchart-bar'});svg.appendChild(rect);showTip(rect,s.name,model.labels[i],v);}); }
         else { const points=s.values.map((v,i)=>`${x(i)},${y(v)}`).join(' '); if(type==='area') svg.appendChild(el('polygon',{points:`${x(0)},${baseline} ${points} ${x(s.values.length-1)},${baseline}`,fill:colors[si%colors.length],opacity:.14})); svg.appendChild(el('polyline',{points,class:'bchart-line',stroke:colors[si%colors.length]})); s.values.forEach((v,i)=>{const dot=el('circle',{cx:x(i),cy:y(v),r:type==='scatter'?5:4,fill:colors[si%colors.length],class:'bchart-dot'});svg.appendChild(dot);showTip(dot,s.name,model.labels[i],v);}); }
       });
       const step=Math.max(1,Math.ceil(model.labels.length/8)); model.labels.forEach((label,i)=>{if(i%step===0||i===model.labels.length-1) svg.appendChild(el('text',{x:x(i),y:height-10,'text-anchor':'middle',class:'bchart-axis'},label));});
     }
-    if(opts.showLegend && model.series.length>1){const legend=document.createElement('div');legend.className='bchart-legend';model.series.forEach((s,i)=>{const item=document.createElement('span');item.className='bchart-legend-item';const sw=document.createElement('i');sw.className='bchart-swatch';sw.style.background=colors[i%colors.length];item.append(sw,document.createTextNode(s.name));legend.appendChild(item);});container.appendChild(legend);}
+    if(opts.showLegend && (model.series.length>1 || type==='pie' || type==='doughnut')){const legend=document.createElement('div');legend.className='bchart-legend';const entries=(type==='pie'||type==='doughnut')?model.labels.map((name,i)=>({name,color:colors[i%colors.length]})):model.series.map((s,i)=>({name:s.name,color:colors[i%colors.length]}));entries.forEach(entry=>{const item=document.createElement('span');item.className='bchart-legend-item';const sw=document.createElement('i');sw.className='bchart-swatch';sw.style.background=entry.color;item.append(sw,document.createTextNode(entry.name));legend.appendChild(item);});container.appendChild(legend);}
     return { destroy(){container.innerHTML='';container.classList.remove('bchart-root');}, update(nextData){chart(container,nextData,opts);} };
   }
-  return { render: chart, version: '1.2.0' };
+  return { render: chart, version: '1.3.0' };
 });
