@@ -26,12 +26,20 @@
   function normalize(input, options) {
     if (typeof input === 'string') {
       const source = input.trim();
-      try { input = JSON.parse(source); }
+      if (typeof document !== 'undefined' && (source.startsWith('<table') || source.startsWith('#') || source.startsWith('.'))) {
+        const table = source.startsWith('<') ? new DOMParser().parseFromString(source, 'text/html').querySelector('table') : document.querySelector(source);
+        if (table) input = table;
+      }
+      if (typeof input === 'string') try { input = JSON.parse(source); }
       catch (_) {
         const lines = source.split(/\\r?\\n/).filter(Boolean).map(line => line.split(/[;,\\t]/).map(x => x.trim().replace(/^['\"]|['\"]$/g, '')));
         if (lines.length < 2) throw new Error('ورودی باید JSON یا CSV معتبر باشد.');
         const headers = lines.shift(); input = lines.map(row => Object.fromEntries(headers.map((h, i) => [h, row[i]])));
       }
+    }
+    if (typeof Element !== 'undefined' && input instanceof Element && input.matches('table')) {
+      const rows = Array.from(input.querySelectorAll('tr')).map(tr => Array.from(tr.querySelectorAll('th,td')).map(td => td.textContent.trim())).filter(r => r.length);
+      if (rows.length > 1) { const headers = rows.shift(); input = rows.map(row => Object.fromEntries(headers.map((h,i) => [h, row[i]]))); }
     }
     if (input && !Array.isArray(input) && Array.isArray(input.labels) && Array.isArray(input.datasets)) {
       return { labels: input.labels.map(String), series: input.datasets.map(s => ({ name: s.name || s.label || 'Series', values: (s.data || []).map(safeNum) })) };
@@ -56,7 +64,7 @@
     if (!container) throw new Error('عنصر مقصد چارت پیدا نشد.');
     opts = Object.assign({ type: 'bar', height: 300, colors: palette, showLegend: true, labelKey: null, valueKeys: null, seriesName: 'مقدار', formatValue: v => String(v) }, opts || {});
     const model = normalize(data, opts), type = String(opts.type).toLowerCase();
-    if (!['bar','line','area','pie','doughnut','scatter'].includes(type)) throw new Error('نوع چارت پشتیبانی نمی‌شود: ' + type);
+    if (!['bar','horizontalBar','stackedBar','line','area','pie','doughnut','scatter','radar'].includes(type)) throw new Error('نوع چارت پشتیبانی نمی‌شود: ' + type);
     addStyles(); container.innerHTML = ''; container.classList.add('bchart-root');
     if (!model.labels.length || !model.series.length) { container.innerHTML = '<div class="bchart-empty">داده‌ای برای نمایش وجود ندارد</div>'; return { destroy: () => { container.innerHTML = ''; } }; }
     const width = Math.max(320, Math.round(container.getBoundingClientRect().width || opts.width || 640)), height = Number(opts.height) || 300;
@@ -71,14 +79,20 @@
         angle=next;
       });
       if(type==='doughnut') svg.appendChild(el('circle',{cx,cy,r:radius*.57,fill:'white'}));
+    } else if (type === 'radar') {
+      const cx=width/2, cy=height/2, radius=Math.min(width,height)*.36;
+      for(let ring=1;ring<=4;ring++){const r=radius*ring/4; svg.appendChild(el('circle',{cx,cy,r,fill:'none',stroke:'#e9edf4'}));}
+      model.labels.forEach((label,i)=>{const a=-Math.PI/2+i*2*Math.PI/model.labels.length, xx=cx+radius*Math.cos(a), yy=cy+radius*Math.sin(a);svg.appendChild(el('line',{x1:cx,y1:cy,x2:xx,y2:yy,class:'bchart-grid'}));svg.appendChild(el('text',{x:cx+(radius+18)*Math.cos(a),y:cy+(radius+18)*Math.sin(a),'text-anchor':'middle',class:'bchart-axis'},label));});
+      model.series.forEach((s,si)=>{const max=Math.max(1,...s.values), pts=s.values.map((v,i)=>{const a=-Math.PI/2+i*2*Math.PI/model.labels.length,r=radius*v/max;return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`}).join(' ');svg.appendChild(el('polygon',{points:pts,fill:colors[si%colors.length],opacity:.16,stroke:colors[si%colors.length],'stroke-width':2}));});
     } else {
       const pad={l:48,r:16,t:18,b:38}, pw=width-pad.l-pad.r, ph=height-pad.t-pad.b;
-      const all=model.series.flatMap(s=>s.values), min=Math.min(0,...all), max=Math.max(1,...all), span=max-min||1;
+      const all=model.series.flatMap(s=>s.values), stackedMax=type==='stackedBar'?Math.max(...model.labels.map((_,i)=>model.series.reduce((sum,ser)=>sum+ser.values[i],0))):0, min=Math.min(0,...all), max=Math.max(1,...all,stackedMax), span=max-min||1;
       for(let i=0;i<=4;i++){const y=pad.t+ph*i/4, val=max-span*i/4; svg.appendChild(el('line',{x1:pad.l,y1:y,x2:width-pad.r,y2:y,class:'bchart-grid'})); svg.appendChild(el('text',{x:pad.l-8,y:y+4,'text-anchor':'end',class:'bchart-axis'},opts.formatValue(val)));}
       const x=i=>pad.l+(model.labels.length===1?pw/2:i*pw/(model.labels.length-1)), y=v=>pad.t+(max-v)*ph/span;
       const baseline=y(Math.max(0,min));
       model.series.forEach((s,si)=>{
-        if(type==='bar') { const group= pw/model.labels.length, bw=Math.max(3,group*.72/model.series.length); s.values.forEach((v,i)=>{const bx=pad.l+i*group+(group-bw*model.series.length)/2+si*bw, by=y(v), rect=el('rect',{x:bx,y:Math.min(by,baseline),width:bw-2,height:Math.max(1,Math.abs(baseline-by)),fill:colors[si%colors.length],class:'bchart-bar'});svg.appendChild(rect);showTip(rect,s.name,model.labels[i],v);}); }
+        if(type==='horizontalBar') { const row=ph/model.labels.length,bw=pw*(Math.abs(v)/Math.max(1,...all.map(Math.abs))), rect=el('rect',{x:pad.l,y:pad.t+i*row+si*row/model.series.length,width:Math.max(2,bw),height:Math.max(4,row*.68/model.series.length),fill:colors[si%colors.length],class:'bchart-bar'});svg.appendChild(rect);svg.appendChild(el('text',{x:pad.l-7,y:pad.t+(i+.65)*row,'text-anchor':'end',class:'bchart-axis'},model.labels[i]));showTip(rect,s.name,model.labels[i],v); }
+        else if(type==='bar' || type==='stackedBar') { const group= pw/model.labels.length, bw=Math.max(3,group*.72/(type==='stackedBar'?1:model.series.length)); s.values.forEach((v,i)=>{const bx=pad.l+i*group+(type==='stackedBar'?(group-bw)/2:(group-bw*model.series.length)/2+si*bw), stackBase=type==='stackedBar'?model.series.slice(0,si).reduce((a,ser)=>a+ser.values[i],0):0, by=y(v+stackBase), rect=el('rect',{x:bx,y:Math.min(by,y(stackBase)),width:bw-2,height:Math.max(1,Math.abs(y(stackBase)-by)),fill:colors[si%colors.length],class:'bchart-bar'});svg.appendChild(rect);showTip(rect,s.name,model.labels[i],v);}); }
         else { const points=s.values.map((v,i)=>`${x(i)},${y(v)}`).join(' '); if(type==='area') svg.appendChild(el('polygon',{points:`${x(0)},${baseline} ${points} ${x(s.values.length-1)},${baseline}`,fill:colors[si%colors.length],opacity:.14})); svg.appendChild(el('polyline',{points,class:'bchart-line',stroke:colors[si%colors.length]})); s.values.forEach((v,i)=>{const dot=el('circle',{cx:x(i),cy:y(v),r:type==='scatter'?5:4,fill:colors[si%colors.length],class:'bchart-dot'});svg.appendChild(dot);showTip(dot,s.name,model.labels[i],v);}); }
       });
       const step=Math.max(1,Math.ceil(model.labels.length/8)); model.labels.forEach((label,i)=>{if(i%step===0||i===model.labels.length-1) svg.appendChild(el('text',{x:x(i),y:height-10,'text-anchor':'middle',class:'bchart-axis'},label));});
@@ -86,5 +100,5 @@
     if(opts.showLegend && model.series.length>1){const legend=document.createElement('div');legend.className='bchart-legend';model.series.forEach((s,i)=>{const item=document.createElement('span');item.className='bchart-legend-item';const sw=document.createElement('i');sw.className='bchart-swatch';sw.style.background=colors[i%colors.length];item.append(sw,document.createTextNode(s.name));legend.appendChild(item);});container.appendChild(legend);}
     return { destroy(){container.innerHTML='';container.classList.remove('bchart-root');}, update(nextData){chart(container,nextData,opts);} };
   }
-  return { render: chart, version: '1.1.0' };
+  return { render: chart, version: '1.2.0' };
 });
