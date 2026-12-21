@@ -24,13 +24,29 @@
   function el(tag, attrs, text) { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.keys(attrs || {}).forEach(k => n.setAttribute(k, attrs[k])); if (text != null) n.textContent = text; return n; }
   function safeNum(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
   function normalize(input, options) {
-    if (typeof input === 'string') { try { input = JSON.parse(input); } catch (_) { throw new Error('دادهٔ JSON معتبر نیست.'); } }
+    if (typeof input === 'string') {
+      const source = input.trim();
+      try { input = JSON.parse(source); }
+      catch (_) {
+        const lines = source.split(/\\r?\\n/).filter(Boolean).map(line => line.split(/[;,\\t]/).map(x => x.trim().replace(/^['\"]|['\"]$/g, '')));
+        if (lines.length < 2) throw new Error('ورودی باید JSON یا CSV معتبر باشد.');
+        const headers = lines.shift(); input = lines.map(row => Object.fromEntries(headers.map((h, i) => [h, row[i]])));
+      }
+    }
+    if (input && !Array.isArray(input) && Array.isArray(input.labels) && Array.isArray(input.datasets)) {
+      return { labels: input.labels.map(String), series: input.datasets.map(s => ({ name: s.name || s.label || 'Series', values: (s.data || []).map(safeNum) })) };
+    }
+    if (input && !Array.isArray(input) && typeof input === 'object') {
+      const keys = Object.keys(input), first = input[keys[0]];
+      if (Array.isArray(first)) return { labels: (input[options.labelKey] || first.map((_, i) => String(i + 1))).map(String), series: keys.filter(k => k !== options.labelKey).map(k => ({ name: k, values: input[k].map(safeNum) })) };
+      throw new Error('داده باید آرایهٔ رکوردها، آرایهٔ جفتی، CSV یا قالب labels/datasets باشد.');
+    }
     if (!Array.isArray(input)) throw new Error('data باید آرایه باشد.');
     if (!input.length) return { labels: [], series: [] };
     if (input[0] && typeof input[0] === 'object' && !Array.isArray(input[0])) {
-      const labelKey = options.labelKey || Object.keys(input[0])[0];
-      const valueKeys = options.valueKeys || Object.keys(input[0]).filter(k => k !== labelKey);
-      return { labels: input.map(r => String(r[labelKey] ?? '')), series: valueKeys.map(k => ({ name: k, values: input.map(r => safeNum(r[k])) })) };
+      const labelKey = options.labelKey || Object.keys(input[0]).find(k => typeof input[0][k] === 'string') || Object.keys(input[0])[0];
+      const valueKeys = options.valueKeys || Object.keys(input[0]).filter(k => k !== labelKey && input.some(row => row[k] !== '' && row[k] != null && Number.isFinite(Number(row[k]))));
+      return { labels: input.map(r => String(r[labelKey] ?? '')), series: valueKeys.map(k => ({ name: options.seriesLabels && options.seriesLabels[k] || k, values: input.map(r => safeNum(r[k])) })) };
     }
     if (Array.isArray(input[0])) return { labels: input.map((r, i) => String(r[0] ?? i)), series: [{ name: options.seriesName || 'مقدار', values: input.map(r => safeNum(r[1])) }] };
     return { labels: input.map((_, i) => String(i + 1)), series: [{ name: options.seriesName || 'مقدار', values: input.map(safeNum) }] };
@@ -70,5 +86,5 @@
     if(opts.showLegend && model.series.length>1){const legend=document.createElement('div');legend.className='bchart-legend';model.series.forEach((s,i)=>{const item=document.createElement('span');item.className='bchart-legend-item';const sw=document.createElement('i');sw.className='bchart-swatch';sw.style.background=colors[i%colors.length];item.append(sw,document.createTextNode(s.name));legend.appendChild(item);});container.appendChild(legend);}
     return { destroy(){container.innerHTML='';container.classList.remove('bchart-root');}, update(nextData){chart(container,nextData,opts);} };
   }
-  return { render: chart, version: '1.0.0' };
+  return { render: chart, version: '1.1.0' };
 });
