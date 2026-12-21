@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f5f7fb">
+<title>BChart | نمودار بدون وابستگی</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#1c2540;font-family:Tahoma,Arial,sans-serif;line-height:1.8}.bc-demo-shell{max-width:1160px;margin:auto;padding:36px 22px 70px}.bc-demo-hero{background:linear-gradient(120deg,#26224b,#5549b8);color:#fff;border-radius:24px;padding:38px 42px;box-shadow:0 18px 50px #322c6724}.bc-demo-hero h1{margin:0 0 8px;font-size:clamp(26px,4vw,42px)}.bc-demo-hero p{margin:0;color:#dedbff}.bc-demo-badge{display:inline-block;padding:3px 10px;border:1px solid #ffffff55;border-radius:99px;font-size:12px;margin-bottom:12px}.bc-demo-actions{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}.bc-demo-link{background:#fff;color:#332d7e;text-decoration:none;padding:9px 15px;border-radius:9px;font-weight:bold}.bc-demo-link.alt{background:#ffffff18;color:white;border:1px solid #ffffff55}.bc-demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}.bc-demo-card{background:white;border:1px solid #e7eaf1;border-radius:17px;padding:20px;box-shadow:0 5px 22px #15204408;min-width:0}.bc-demo-card h2{font-size:17px;margin:0 0 2px}.bc-demo-card p{font-size:13px;color:#727b90;margin:0 0 14px}.bc-demo-chart{min-height:230px}.bc-demo-code{background:#f3f5fa;direction:ltr;text-align:left;white-space:pre-wrap;padding:12px;border-radius:9px;font:12px/1.7 ui-monospace,monospace;color:#334}.bc-demo-full{grid-column:1/-1}.bc-demo-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.bc-demo-controls button{border:0;background:#eeeefe;color:#393286;padding:8px 13px;border-radius:8px;cursor:pointer;font:inherit}.bc-demo-controls button:hover{background:#dedcff}.bc-demo-foot{text-align:center;color:#81899a;font-size:12px;margin-top:26px}@media(max-width:760px){.bc-demo-grid{grid-template-columns:1fr}.bc-demo-full{grid-column:auto}.bc-demo-hero{padding:28px 22px}}
+</style>
+<script src="./bchart.js"></script>
+</head>
+<body><main class="bc-demo-shell">
+<header class="bc-demo-hero"><span class="bc-demo-badge">نسخهٔ ۱.۰ · بدون وابستگی</span><h1>BChart؛ نمودار، ساده و مستقل</h1><p>کتابخانهٔ کوچک جاوااسکریپتی برای ساخت نمودارهای SVG واکنش‌گرا؛ بدون jQuery، بوت‌استرپ یا سرویس خارجی.</p><div class="bc-demo-actions"><a class="bc-demo-link" href="./bchart.js" download>دریافت فایل bchart.js</a><a class="bc-demo-link alt" href="#usage">راهنمای استفاده</a></div></header>
+<section class="bc-demo-grid">
+<article class="bc-demo-card"><h2>ستونی · دادهٔ شیء</h2><p>مقایسهٔ چند سری با کلیدهای مشخص</p><div id="bc-demo-bars" class="bc-demo-chart"></div></article>
+<article class="bc-demo-card"><h2>خطی · آرایهٔ جفتی</h2><p>نمایش تغییرات در طول زمان</p><div id="bc-demo-line" class="bc-demo-chart"></div></article>
+<article class="bc-demo-card"><h2>مساحتی · آرایهٔ عددی</h2><p>برای داده‌هایی که فقط مقدار دارند</p><div id="bc-demo-area" class="bc-demo-chart"></div></article>
+<article class="bc-demo-card"><h2>دایره‌ای و حلقه‌ای</h2><p>سهم هر دسته از کل</p><div class="bc-demo-controls"><button data-kind="pie">دایره‌ای</button><button data-kind="doughnut">حلقه‌ای</button></div><div id="bc-demo-pie" class="bc-demo-chart"></div></article>
+<article class="bc-demo-card bc-demo-full" id="usage"><h2>شروع سریع</h2><p>فقط فایل جاوااسکریپت را اضافه کنید؛ CSS موردنیاز به‌صورت خودکار تزریق می‌شود.</p><pre class="bc-demo-code">&lt;script src="bchart.js"&gt;&lt;/script&gt;
+&lt;div id="sales-chart"&gt;&lt;/div&gt;
+&lt;script&gt;
+  BChart.render('#sales-chart', [
+    { month: 'فروردین', فروش: 42, هزینه: 24 },
+    { month: 'اردیبهشت', فروش: 58, هزینه: 31 },
+    { month: 'خرداد', فروش: 49, هزینه: 27 }
+  ], {
+    type: 'bar',
+    labelKey: 'month',
+    valueKeys: ['فروش', 'هزینه'],
+    height: 300
+  });
+&lt;/script&gt;</pre><p><b>قالب‌های ورودی:</b> آرایهٔ عددی، آرایهٔ جفتی مثل <code>[['فروردین', 42]]</code>، آرایهٔ اشیا، یا JSON رشته‌ای. انواع: <code>bar</code>، <code>line</code>، <code>area</code>، <code>pie</code>، <code>doughnut</code> و <code>scatter</code>.</p></article>
+</section><footer class="bc-demo-foot">BChart · نام کلاس‌ها با پیشوند bchart- و bc-demo- ایزوله شده‌اند.</footer></main>
+<script>
+const monthly=[{month:'فروردین',فروش:42,هزینه:24},{month:'اردیبهشت',فروش:58,هزینه:31},{month:'خرداد',فروش:49,هزینه:27},{month:'تیر',فروش:73,هزینه:38},{month:'مرداد',فروش:66,هزینه:34},{month:'شهریور',فروش:84,هزینه:43}];
+BChart.render('#bc-demo-bars',monthly,{type:'bar',labelKey:'month',valueKeys:['فروش','هزینه'],height:270});
+BChart.render('#bc-demo-line',[['هفته ۱',18],['هفته ۲',32],['هفته ۳',26],['هفته ۴',44],['هفته ۵',38],['هفته ۶',57]],{type:'line',height:270,seriesName:'بازدید'});
+BChart.render('#bc-demo-area',[22,34,29,48,42,61,55,73],{type:'area',height:270,seriesName:'کاربران'});
+const pieData=[{دسته:'مستقیم',مقدار:38},{دسته:'جستجو',مقدار:27},{دسته:'شبکه اجتماعی',مقدار:21},{دسته:'سایر',مقدار:14}];
+let pie=BChart.render('#bc-demo-pie',pieData,{type:'doughnut',labelKey:'دسته',valueKeys:['مقدار'],height:260});
+document.querySelectorAll('.bc-demo-controls button').forEach(b=>b.addEventListener('click',()=>{pie=BChart.render('#bc-demo-pie',pieData,{type:b.dataset.kind,labelKey:'دسته',valueKeys:['مقدار'],height:260});}));
+</script></body></html>
