@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BChart — کتابخانهٔ تبدیل جدول HTML به نمودار</title>
+<meta name="description" content="BChart یک فایل جاوااسکریپت بدون وابستگی خارجی است که هر جدول HTML را به نموداری مدرن و قابل سفارشی‌سازی تبدیل می‌کند.">
+<link rel="icon" href="data:,">
+<script src="bchart.js"></script>
+<style>
+  :root{
+    --ink:#172033; --muted:#6a7489; --line:#e6eaf1; --bg:#f4f6fb;
+    --brand1:#6366f1; --brand2:#2bb5a8;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:Vazirmatn,"Segoe UI",Tahoma,system-ui,sans-serif; font-size:15px; line-height:1.85;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px 80px}
+  header.hero{
+    background:linear-gradient(150deg,#1b1642,#0b1030 60%,#0d2f52); color:#eef2fa;
+    padding:56px 20px 46px; text-align:center;
+  }
+  .hero h1{margin:0 0 6px; font-size:34px; font-weight:800; letter-spacing:-.5px}
+  .hero h1 span{background:linear-gradient(90deg,#8b7cff,#22d3c5);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{margin:6px auto 0; max-width:640px; color:#a9b5cc}
+  .badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:4px 14px;font-size:12.5px;color:#d7def0}
+  section{margin-top:44px}
+  section>h2{font-size:21px;margin:0 0 4px; display:flex; align-items:center; gap:10px}
+  section>h2::before{content:"";width:6px;height:22px;border-radius:3px;background:linear-gradient(180deg,var(--brand1),var(--brand2))}
+  section>p.lead{margin:0 0 16px;color:var(--muted);font-size:13.5px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:18px}
+  .grid.tight{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0}
+  .card>h3{margin:0 0 12px;font-size:13px;font-weight:600;color:var(--muted)}
+  .card.dark{background:#171e2e;border-color:#273148}
+  .card.dark>h3{color:#97a3ba}
+  .card.midnight{background:linear-gradient(160deg,#1b1642,#0b1030 70%);border-color:#2f2968}
+  .card.midnight>h3{color:#a49fd0}
+  .card.minimal{padding:6px}
+  pre,code{font-family:"DejaVu Sans Mono",Consolas,monospace;direction:ltr;unicode-bidi:isolate}
+  pre{
+    margin:10px 0 0; padding:12px 14px; overflow:auto; font-size:12.5px; line-height:1.75;
+    background:#10182b; color:#cdd7ee; border-radius:12px; text-align:left;
+  }
+  pre .c{color:#7c8cb0} pre .k{color:#7fd1c0} pre .s{color:#f7c37f}
+  .note{background:#eef7f4;border:1px dashed #9ed4c4;border-radius:12px;padding:10px 14px;font-size:13px;color:#255f52;margin-top:14px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+  button.btn{
+    font:inherit;font-size:13px;padding:7px 16px;border-radius:10px;cursor:pointer;
+    background:#fff;border:1px solid var(--line);color:var(--ink);transition:.15s;
+  }
+  button.btn:hover{border-color:var(--brand1);color:var(--brand1)}
+  button.btn.primary{background:linear-gradient(90deg,var(--brand1),#7c3fcf);border:0;color:#fff}
+  .glass-zone{background:linear-gradient(120deg,#cfe4ff,#ffe6f2 45%,#e2fff4);border-radius:18px;padding:16px}
+  table.demo{border-collapse:collapse;font-size:13.5px;min-width:280px}
+  table.demo th,table.demo td{border:1px solid var(--line);padding:7px 12px;text-align:start}
+  table.demo th{background:#eef1f8;color:var(--muted);font-weight:600}
+  .api{width:100%;border-collapse:collapse;font-size:13.5px}
+  .api th,.api td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}
+  .api th{color:var(--muted);font-weight:600;white-space:nowrap}
+  .api code{background:#eef1f8;padding:2px 7px;border-radius:6px;font-size:12.5px}
+  footer{margin-top:56px;color:var(--muted);font-size:13px;text-align:center}
+  .rtl-demo{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+  .tiny{max-width:300px}
+  @media (max-width:720px){ .hero h1{font-size:26px} .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1><span>BChart</span> — جدول HTML را به نمودار تبدیل کنید</h1>
+  <p>یک فایل <code>js</code>، بدون هیچ وابستگی خارجی مثل jQuery یا Bootstrap. هر جدولی را بگیرید،
+     با <code>data-bchart</code> نشانش دهید یا یک خط فراخوانی بنویسید؛ بیش از بیست نوع نمودار مدرن آماده است.</p>
+  <div class="badges">
+    <span class="badge">یک فایل · بدون وابستگی</span>
+    <span class="badge">CSS داخل JS و قابل تغییر</span>
+    <span class="badge">۲۷ نوع نمودار</span>
+    <span class="badge">راست‌به‌چپ و فارسی</span>
+    <span class="badge">خروجی PNG · SVG · CSV</span>
+    <span class="badge">GPL-3.0</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ═══════════════ ۰ · شروع سریع ═══════════════ -->
+<section id="quickstart">
+  <h2>شروع سریع</h2>
+  <p class="lead">کافی است جدول را با <code>data-bchart</code> نشان دهید — حتی لازم نیست جاوااسکریپتی بنویسید.
+     نوشته‌های جدول به‌هم نمی‌خورند و هیچ متنی روی اشکال نمی‌افتد.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>فروش فصلی — با نوار ابزار (نوع، جدول، دریافت خروجی، تمام‌صفحه)</h3>
+      <table id="t-sales" data-bchart="bar"
+             data-bchart-title="فروش و سود فصلی ۱۴۰۴"
+             data-bchart-subtitle="اعداد به میلیون تومان"
+             data-bchart-theme="light" data-bchart-toolbar="true">
+        <caption>فروش فصلی</caption>
+        <thead><tr><th>فصل</th><th>فروش</th><th>سود</th></tr></thead>
+        <tbody>
+          <tr><td>بهار</td><td>۴۲٬۰۰۰</td><td>۱۲٬۶۰۰</td></tr>
+          <tr><td>تابستان</td><td>۵۱٬۵۰۰</td><td>۱۷٬۲۰۰</td></tr>
+          <tr><td>پاییز</td><td>۴۶٬۸۰۰</td><td>۱۴٬۹۰۰</td></tr>
+          <tr><td>زمستان</td><td>۶۳٬۲۰۰</td><td>۲۲٬۱۰۰</td></tr>
+        </tbody>
+      </table>
+<pre><span class="c">&lt;!-- همین و بس --&gt;</span>
+&lt;script src=<span class="s">"bchart.js"</span>&gt;&lt;/script&gt;
+&lt;table <span class="k">data-bchart</span>=<span class="s">"bar"</span>&gt; … &lt;/table&gt;
+
+<span class="c">// یا با کد، برای کنترل بیشتر:</span>
+BChart(<span class="s">'#t-sales'</span>, { type: <span class="s">'smooth'</span>, palette: <span class="s">'candy'</span> });</pre>
+      <div class="note">روی دکمه‌های گوشهٔ نمودار می‌توانید نوع نمودار را عوض کنید، جدول زیرین را ببینید،
+        خروجی PNG/SVG/CSV بگیرید یا نمودار را تمام‌صفحه کنید.</div>
+    </div>
+
+    <div class="card">
+      <h3>جدول بی‌نام — همهٔ ستون‌های عددی خودکار کشف می‌شوند</h3>
+      <table data-bchart="bar" data-bchart-theme="dark" data-bchart-palette="safe" data-bchart-labels="auto">
+        <thead><tr><th>استان</th><th>صادرات</th><th>واردات</th><th>تولید</th></tr></thead>
+        <tbody>
+          <tr><td>خراسان رضوی</td><td>840</td><td>510</td><td>1,250</td></tr>
+          <tr><td>اصفهان</td><td>965</td><td>640</td><td>1,580</td></tr>
+          <tr><td>فارس</td><td>720</td><td>455</td><td>1,110</td></tr>
+          <tr><td>خوزستان</td><td>1,090</td><td>780</td><td>1,740</td></tr>
+        </tbody>
+      </table>
+<pre><span class="c">// بدون type، نوع نمودار از روی داده حدس زده می‌شود</span>
+BChart(<span class="s">'table:not([id])'</span>);</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۱ · انواع نمودار ═══════════════ -->
+<section id="types">
+  <h2>نمونه‌سازی انواع نمودار</h2>
+  <p class="lead">هر کارت یک جدول ساده است؛ فقط <code>data-bchart</code> عوض شده. تعداد و تنوع نمودارها را اینجا ببینید.</p>
+
+  <div class="grid tight">
+    <div class="card"><h3>ستونی · bar</h3>
+      <table data-bchart="bar" data-bchart-height="230">
+        <thead><tr><th>ماه</th><th>مراجعه</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>1250</td></tr><tr><td>اردیبهشت</td><td>1890</td></tr><tr><td>خرداد</td><td>1460</td></tr><tr><td>تیر</td><td>2210</td></tr><tr><td>مرداد</td><td>1980</td></tr><tr><td>شهریور</td><td>2650</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>میله‌ای افقی · hbar (برچسب‌های بلند جا می‌شوند)</h3>
+      <table data-bchart="hbar" data-bchart-height="250">
+        <thead><tr><th>شهر</th><th>جمعیت</th></tr></thead>
+        <tbody><tr><td>تهران بزرگ</td><td>9540000</td></tr><tr><td>مشهد مقدس</td><td>3400000</td></tr><tr><td>اصفهان</td><td>2220000</td></tr><tr><td>شیراز</td><td>1870000</td></tr><tr><td>تبریز</td><td>1590000</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>ستونی انباشته · stacked</h3>
+      <table data-bchart="stacked" data-bchart-height="250">
+        <thead><tr><th>فصل</th><th>شمال</th><th>مرکز</th><th>جنوب</th></tr></thead>
+        <tbody><tr><td>بهار</td><td>42</td><td>58</td><td>31</td></tr><tr><td>تابستان</td><td>55</td><td>64</td><td>48</td></tr><tr><td>پاییز</td><td>38</td><td>51</td><td>36</td></tr><tr><td>زمستان</td><td>47</td><td>72</td><td>42</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>انباشتهٔ ۱۰۰٪ · percent</h3>
+      <table data-bchart="percent" data-bchart-height="250" data-bchart-total="false">
+        <thead><tr><th>ماه</th><th>نقدی</th><th>اعتباری</th><th>آنلاین</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>52</td><td>31</td><td>17</td></tr><tr><td>اردیبهشت</td><td>44</td><td>33</td><td>23</td></tr><tr><td>خرداد</td><td>39</td><td>34</td><td>27</td></tr><tr><td>تیر</td><td>33</td><td>36</td><td>31</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>میلهٔ افقی انباشته · hstacked</h3>
+      <table data-bchart="hstacked" data-bchart-height="240">
+        <thead><tr><th>پروژه</th><td>طراحی</td><td>پیاده‌سازی</td><td>تست</td></tr></thead>
+        <tbody><tr><td>سایت فروشگاهی</td><td>12</td><td>34</td><td>9</td></tr><tr><td>اپ موبایل</td><td>18</td><td>46</td><td>14</td></tr><tr><td>داشبورد</td><td>9</td><td>27</td><td>7</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>آبنباتی · lollipop</h3>
+      <table data-bchart="lollipop" data-bchart-height="230">
+        <thead><tr><th>کانال</th><th>کلیک</th></tr></thead>
+        <tbody><tr><td>جست‌وجو</td><td>8400</td></tr><tr><td>شبکهٔ اجتماعی</td><td>6100</td></tr><tr><td>ایمیل</td><td>3900</td></tr><tr><td>مستقیم</td><td>5200</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>ترکیبی · combo (ستون + خط روی محور دوم)</h3>
+      <table data-bchart="combo" data-bchart-height="250"
+             data-bchart-series='{"نرخ بازگشت":{"axis":2}}'>
+        <thead><tr><th>ماه</th><th>بازدید</th><th>نرخ بازگشت</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>12500</td><td>3.1</td></tr><tr><td>اردیبهشت</td><td>14800</td><td>3.8</td></tr><tr><td>خرداد</td><td>13900</td><td>3.4</td></tr><tr><td>تیر</td><td>17600</td><td>4.6</td></tr><tr><td>مرداد</td><td>19200</td><td>5.2</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>آبشاری · waterfall</h3>
+      <table data-bchart="waterfall" data-bchart-height="260" data-bchart-total="true">
+        <thead><tr><th>مرحله</th><th>مبلغ</th></tr></thead>
+        <tbody><tr><td>درآمد اولیه</td><td>48000</td></tr><tr><td>بازگشتی</td><td>-3200</td></tr><tr><td>تخفیف</td><td>-5400</td></tr><tr><td>خدمات</td><td>7900</td></tr><tr><td>مالیات</td><td>-4100</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>دایره‌ای · pie (برچسب بیرون، خط راهنما)</h3>
+      <table data-bchart="pie" data-bchart-height="300">
+        <thead><tr><th>بخش</th><th>سهم</th></tr></thead>
+        <tbody><tr><td>فروشگاه</td><td>42</td></tr><tr><td>وب</td><td>28</td></tr><tr><td>اپ</td><td>18</td></tr><tr><td>همکاران</td><td>12</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>حلقه‌ای · donut (مجموع وسط، درصد بیرون)</h3>
+      <table data-bchart="donut" data-bchart-height="300">
+        <thead><tr><th>منبع</th><th>بازدید</th></tr></thead>
+        <tbody><tr><td>ارگانیک</td><td>4600</td></tr><tr><td>پرداختی</td><td>3100</td></tr><tr><td>ارجاعی</td><td>2400</td></tr><tr><td>مستقیم</td><td>1900</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>نیم‌حلقه · semi</h3>
+      <table data-bchart="semi" data-bchart-height="210" data-bchart-total="false" data-bchart-center="۸۲٪">
+        <thead><tr><th>وضعیت</th><th>درصد</th></tr></thead>
+        <tbody><tr><td>انجام‌شده</td><td>64</td></tr><tr><td>در حال انجام</td><td>18</td></tr><tr><td>متوقف</td><td>11</td></tr><tr><td>مانده</td><td>7</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>قطبی · polar area</h3>
+      <table data-bchart="polar" data-bchart-height="320">
+        <thead><tr><th>روز</th><th>بازدید</th></tr></thead>
+        <tbody><tr><td>شنبه</td><td>820</td></tr><tr><td>یکشنبه</td><td>640</td></tr><tr><td>دوشنبه</td><td>910</td></tr><tr><td>سه‌شنبه</td><td>750</td></tr><tr><td>چهارشنبه</td><td>980</td></tr><tr><td>پنجشنبه</td><td>1150</td></tr><tr><td>جمعه</td><td>700</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>شعاعی · radial bar</h3>
+      <table data-bchart="radial" data-bchart-height="330">
+        <thead><tr><th>شاخص</th><th>مقدار</th></tr></thead>
+        <tbody><td>رضایت مشتری</td><td>86</td><tr><td>کیفیت خدمات</td><td>74</td></tr><tr><td>سرعت پاسخ</td><td>68</td></tr><tr><td>قیمت رقابتی</td><td>91</td></tr><tr><td>نوآوری</td><td>57</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>سنجه · gauge با بازه‌های رنگی</h3>
+      <table data-bchart="gauge" data-bchart-height="250" data-bchart-zones='[{"to":50,"color":"#e5484d"},{"to":80,"color":"#f5a81c"},{"to":100,"color":"#16a37a"}]'>
+        <thead><tr><th>شاخص</th><th>مقدار</th></tr></thead>
+        <tbody><tr><td>آپ‌تایم سرور</td><td>97</td></tr><tr><td>پوشش تست</td><td>74</td></tr><tr><td>رضایت تیم</td><td>46</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>رادار · radar</h3>
+      <table data-bchart="radar" data-bchart-height="320" data-bchart-legend="bottom">
+        <thead><tr><th>مهارت</th><th>طراحی</th><th>برنامه‌نویسی</th><th>تحلیل</th></tr></thead>
+        <tbody><tr><td>تجربهٔ کاربری</td><td>90</td><td>55</td><td>70</td></tr><tr><td>توسعهٔ وب</td><td>60</td><td>95</td><td>65</td></tr><tr><td>داده‌کاوی</td><td>45</td><td>75</td><td>92</td></tr><tr><td>مدیریت محصول</td><td>80</td><td>60</td><td>85</td></tr><tr><td>ارتباط با مشتری</td><td>78</td><td>40</td><td>76</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>پراکندگی · scatter (ستون اول = x)</h3>
+      <table data-bchart="scatter" data-bchart-height="270">
+        <thead><tr><th>ماه</th><th>هزینهٔ تبلیغات</th><th>فروش</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>12</td><td>48</td></tr><tr><td>اردیبهشت</td><td>18</td><td>66</td></tr><tr><td>خرداد</td><td>15</td><td>57</td></tr><tr><td>تیر</td><td>24</td><td>88</td></tr><tr><td>مرداد</td><td>28</td><td>95</td></tr><tr><td>شهریور</td><td>33</td><td>118</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>حبابی · bubble (x، y، اندازه)</h3>
+      <table data-bchart="bubble" data-bchart-height="280">
+        <thead><tr><th>شهر</th><th>ارزش</th><th>فروش</th><th>ترافیک</th></tr></thead>
+        <tbody><tr><td>تهران</td><td>72</td><td>88</td><td>940</td></tr><tr><td>مشهد</td><td>54</td><td>61</td><td>520</td></tr><tr><td>اصفهان</td><td>47</td><td>55</td><td>430</td></tr><tr><td>شیراز</td><td>39</td><td>44</td><td>360</td></tr><tr><td>تبریز</td><td>31</td><td>38</td><td>280</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>نقشهٔ حرارتی · heatmap</h3>
+      <table data-bchart="heatmap" data-bchart-height="250" data-bchart-legend="bottom">
+        <thead><tr><th>کاربر</th><th>شنبه</th><th>یکشنبه</th><th>دوشنبه</th><th>سه‌شنبه</th><th>چهارشنبه</th></tr></thead>
+        <tbody><tr><td>کاربر ۱</td><td>12</td><td>40</td><td>8</td><td>55</td><td>31</td></tr><tr><td>کاربر ۲</td><td>64</td><td>22</td><td>71</td><td>19</td><td>48</td></tr><tr><td>کاربر ۳</td><td>5</td><td>88</td><td>36</td><td>62</td><td>14</td></tr><tr><td>کاربر ۴</td><td>47</td><td>33</td><td>52</td><td>28</td><td>76</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>نقشهٔ درختی · treemap</h3>
+      <table data-bchart="treemap" data-bchart-height="260">
+        <thead><tr><th>محصول</th><th>درآمد</th></tr></thead>
+        <tbody><tr><td>اشتراک سالانه</td><td>482000</td></tr><tr><td>پلن تیمی</td><td>315000</td></tr><tr><td>افزونه‌ها</td><td>176000</td></tr><tr><td>مشاوره</td><td>98000</td></tr><tr><td>آموزش</td><td>64000</td></tr><tr><td>پشتیبانی ویژه</td><td>41000</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>قیفی · funnel</h3>
+      <table data-bchart="funnel" data-bchart-height="300">
+        <thead><tr><th>مرحله</th><th>تعداد</th></tr></thead>
+        <tbody><tr><td>بازدیدکننده</td><td>24800</td></tr><tr><td>ثبت‌نام</td><td>9400</td></tr><tr><td>سبد خرید</td><td>5100</td></tr><tr><td>پرداخت</td><td>3200</td></tr><tr><td>خرید موفق</td><td>2740</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>خط روند · sparkline (داخل جدول اصلی)</h3>
+      <table data-bchart="sparkline" data-bchart-height="30">
+        <thead><tr><th>شاخص</th><th>فروردین</th><th>اردیبهشت</th><th>خرداد</th><th>تیر</th><th>مرداد</th><th>شهریور</th></tr></thead>
+        <tbody>
+          <tr><td>بازدید</td><td>120</td><td>186</td><td>152</td><td>240</td><td>210</td><td>305</td></tr>
+          <tr><td>فروش</td><td>64</td><td>71</td><td>68</td><td>92</td><td>88</td><td>114</td></tr>
+          <tr><td>مرجوعی</td><td>18</td><td>15</td><td>21</td><td>14</td><td>17</td><td>12</td></tr>
+        </tbody>
+      </table>
+      <pre><span class="c">// هر سطر = یک خط؛ مقادیر سطرها روی ستون‌های عددی کشیده می‌شوند</span></pre>
+      <pre><span class="c">// چارت کوچک در ستون آخر جدولِ خودش</span>
+&lt;table <span class="k">data-bchart</span>=<span class="s">"sparkline"</span>&gt; … &lt;/table&gt;</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۲ · خطی و ناحیه‌ای ═══════════════ -->
+<section id="lines">
+  <h2>خطی و ناحیه‌ای</h2>
+  <p class="lead">منحنی نرم (مونوتنیک — بدون بالا و پایین رفتن کاذب)، خط پله‌ای، نقطه‌گذاری، خط‌چین، فاصلهٔ خالی در داده و خط میانگین/هدف.</p>
+
+  <div class="grid">
+    <div class="card"><h3>خطی · line با نقطه‌ها و خط هدف</h3>
+      <table data-bchart="line" data-bchart-height="260" data-bchart-points="true"
+             data-bchart-lines='[{"value":6000,"label":"هدف ماهانه","color":"#e5484d"}]'>
+        <thead><tr><th>ماه</th><th>سفارش</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>4200</td></tr><tr><td>اردیبهشت</td><td>5100</td></tr><tr><td>خرداد</td><td>4800</td></tr><tr><td>تیر</td><td>6300</td></tr><tr><td>مرداد</td><td>5900</td></tr><tr><td>شهریور</td><td>7400</td></tr><tr><td>مهر</td><td>6800</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>نرم · smooth با میانگین</h3>
+      <table data-bchart="smooth" data-bchart-height="260" data-bchart-average="true" data-bchart-theme="dark">
+        <thead><tr><th>هفته</th><th>درآمد</th><td>هزینه</td></tr></thead>
+        <tbody><tr><td>هفتهٔ ۱</td><td>8200</td><td>5400</td></tr><tr><td>هفتهٔ ۲</td><td>9100</td><td>5600</td></tr><tr><td>هفتهٔ ۳</td><td>8600</td><td>5200</td></tr><tr><td>هفتهٔ ۴</td><td>10400</td><td>6100</td></tr><tr><td>هفتهٔ ۵</td><td>11800</td><td>6300</td></tr><tr><td>هفتهٔ ۶</td><td>11200</td><td>5900</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>پله‌ای · step و خط‌چین</h3>
+      <table data-bchart="step" data-bchart-height="250"
+             data-bchart-series='{"موجودی":{"dash":true}}'>
+        <thead><tr><th>روز</th><th>موجودی</th><td>سفارش جدید</td></tr></thead>
+        <tbody><tr><td>۱</td><td>1200</td><td>80</td></tr><tr><td>۲</td><td>1120</td><td>140</td></tr><tr><td>۳</td><td>980</td><td>95</td></tr><tr><td>۴</td><td>885</td><td>120</td></tr><tr><td>۵</td><td>765</td><td>175</td></tr><tr><td>۶</td><td>590</td><td>210</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>ناحیه‌ای · area و ناحیه‌ای انباشته</h3>
+      <table data-bchart="stackedArea" data-bchart-height="260">
+        <thead><tr><th>ماه</th><th>وب</th><th>اپ</th><th>حضوری</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>320</td><td>180</td><td>410</td></tr><tr><td>اردیبهشت</td><td>365</td><td>240</td><td>430</td></tr><tr><td>خرداد</td><td>340</td><td>310</td><td>395</td></tr><tr><td>تیر</td><td>420</td><td>360</td><td>450</td></tr><tr><td>مرداد</td><td>475</td><td>430</td><td>470</td></tr><tr><td>شهریور</td><td>510</td><td>495</td><td>455</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>دادهٔ خالی — خط بین شکاف‌ها کشیده نمی‌شود</h3>
+      <table data-bchart="smooth" data-bchart-height="250">
+        <thead><tr><th>ماه</th><th>ارجاعی</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>210</td></tr><tr><td>اردیبهشت</td><td></td></tr><tr><td>خرداد</td><td>265</td></tr><tr><td>تیر</td><td>310</td></tr><tr><td>مرداد</td><td></td></tr><tr><td>شهریور</td><td>380</td></tr><tr><td>مهر</td><td>352</td></tr></tbody>
+      </table>
+      <pre><span class="c">// با connect:true همین شکاف‌ها وصل می‌شوند</span></pre>
+    </div>
+
+    <div class="card"><h3>برچسب مقدار روی منحنی (بدون افتادن روی خط)</h3>
+      <table data-bchart="line" data-bchart-height="250" data-bchart-labels="true" data-bchart-points="true">
+        <thead><tr><td>ماه</td><th>کاربر فعال</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>18200</td></tr><tr><td>اردیبهشت</td><td>21400</td></tr><tr><td>خرداد</td><td>20100</td></tr><tr><td>تیر</td><td>24800</td></tr><tr><td>مرداد</td><td>27600</td></tr><tr><td>شهریور</td><td>26900</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۳ · راست‌به‌چپ و متن ═══════════════ -->
+<section id="rtl">
+  <h2>متن، اعداد فارسی و راست‌به‌چپ</h2>
+  <p class="lead">اعداد فارسی و عربی، جداکنندهٔ هزارگان «٬»، واحد «تومان» و «٪»، برچسب‌های بلند و کارت کوچک — همه خودکار اندازه می‌شوند.</p>
+
+  <div class="grid">
+    <div class="card"><h3>حاشیهٔ سود با اعداد فارسی و واحد فارسی</h3>
+      <table data-bchart="hbar" data-bchart-height="250">
+        <thead><tr><th>شعبه</th><th>حاشیه سود</th></tr></thead>
+        <tbody><tr><td>مرکز شهر</td><td>۲۴٬۵۰۰ تومان</td></tr><tr><td>پاساژ اطلس</td><td>۱۸٬۷۵۰ تومان</td></tr><tr><td>خیابان ولیعصر</td><td>۳۱٬۲۰۰ تومان</td></tr><tr><td>شهرک غرب</td><td>۲۷٬۴۰۰ تومان</td></tr><tr><td>فرودگاه امام</td><td>۱۲٬۹۰۰ تومان</td></tr></tbody>
+      </table>
+      <pre><span class="c">// واحد ستون‌ها به‌صورت خودکار در محور مقدار می‌نشیند
+// «تومان» فقط در متن کامل (راهنما/جدول) می‌آید</span></pre>
+    </div>
+
+    <div class="card"><h3>درصد فارسی، برچسب‌های بلند، کارت باریک</h3>
+      <div class="tiny">
+        <table data-bchart="bar" data-bchart-height="210" data-bchart-labels="true">
+          <thead><tr><th>نوع خدمت</th><th>سهم</th></tr></thead>
+          <tbody><tr><td>مشاورهٔ تخصصی و پشتیبانی فنی</td><td>۴۲٪</td></tr><tr><td>طراحی و توسعهٔ سفارشی</td><td>۳۱٪</td></tr><tr><td>آموزش و کارگاه</td><td>۲۷٪</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card"><h3>درصد منفی و دادهٔ متوازن (۱۰۰٪)</h3>
+      <table data-bchart="donut" data-bchart-height="290">
+        <thead><tr><th>آیتم</th><th>درصد</th></tr></thead>
+        <tbody><tr><td>مثبت</td><td>۶۸٪</td></tr><tr><td>منفی</td><td>۲۱٪</td></tr><tr><td>خنثی</td><td>۱۱٪</td></tr></tbody>
+      </table>
+      <pre><span class="c">// جمع دقیقاً ۱۰۰ باشد، حلقه پر می‌شود و
+// بدون هیچ تنظیمی برچسب‌ها درصد می‌شوند</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۴ · ظاهر: تم و پالت ═══════════════ -->
+<section id="look">
+  <h2>ظاهر: تم‌ها و پالت‌ها</h2>
+  <p class="lead">۶ تم آماده، ۸ پالت با فاصلهٔ رنگی مناسب کوررنگی، رنگ تکی برای ساخت پالت، یا لیست رنگ‌های خودتان — از
+     <code>data-bchart-theme</code> و <code>data-bchart-palette</code>.</p>
+
+  <div class="grid">
+    <div class="card"><h3>تم روشن · light</h3>
+      <table data-bchart="bar" data-bchart-theme="light" data-bchart-height="220">
+        <thead><tr><th>سال</th><th>فروش</th></tr></thead>
+        <tbody><tr><td>۱۴۰۱</td><td>142</td></tr><tr><td>۱۴۰۲</td><td>178</td></tr><tr><td>۱۴۰۳</td><td>213</td></tr><tr><td>۱۴۰۴</td><td>264</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card dark"><h3>تم تیره · dark (با پالت safe)</h3>
+      <table data-bchart="bar" data-bchart-theme="dark" data-bchart-palette="safe" data-bchart-height="220">
+        <thead><tr><th>سال</th><th>فروش</th></tr></thead>
+        <tbody><tr><td>۱۴۰۱</td><td>142</td></tr><tr><td>۱۴۰۲</td><td>178</td></tr><tr><td>۱۴۰۳</td><td>213</td></tr><tr><td>۱۴۰۴</td><td>264</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card midnight"><h3>تم نیمه‌شب · midnight</h3>
+      <table data-bchart="stacked" data-bchart-theme="midnight" data-bchart-height="230">
+        <thead><tr><th>ماه</th><th>محصول ۱</th><th>محصول ۲</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>48</td><td>31</td></tr><tr><td>اردیبهشت</td><td>56</td><td>44</td></tr><tr><td>خرداد</td><td>52</td><td>49</td></tr><tr><td>تیر</td><td>67</td><td>58</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="glass-zone"><div class="card" style="background:rgba(255,255,255,.72)">
+      <h3>تم شیشه‌ای · glass (روی پس‌زمینهٔ رنگی)</h3>
+      <table data-bchart="line" data-bchart-theme="glass" data-bchart-height="220" data-bchart-points="true">
+        <thead><tr><th>هفته</th><th>رویدادها</th></tr></thead>
+        <tbody><tr><td>۱</td><td>320</td></tr><tr><td>۲</td><td>410</td></tr><tr><td>۳</td><td>380</td></tr><tr><td>۴</td><td>505</td></tr><tr><td>۵</td><td>470</td></tr></tbody>
+      </table>
+    </div></div>
+
+    <div class="card"><h3>پالت‌ها: aurora · candy · earth</h3>
+      <table id="t-pal" data-bchart="hbar" data-bchart-height="200">
+        <thead><tr><th>قلمرو</th><th>امتیاز</th></tr></thead>
+        <tbody><tr><td>الف</td><td>82</td></tr><tr><td>ب</td><td>64</td></tr><tr><td>ج</td><td>47</td></tr><tr><td>د</td><td>91</td></tr></tbody>
+      </table>
+      <div class="row">
+        <button class="btn" data-pal="">aurora (پیش‌فرض)</button>
+        <button class="btn" data-pal="candy">candy</button>
+        <button class="btn" data-pal="earth">earth</button>
+        <button class="btn" data-pal="safe">safe</button>
+        <button class="btn" data-pal="#7c3aed">رنگ تکی (#7c3aed)</button>
+        <button class="btn" data-pal='["#0d9488","#f59e0b","#e11d48"]'>لیست رنگ</button>
+      </div>
+      <pre><span class="c">// همین دکمه‌ها از کد اجرا می‌شوند:</span>
+BChart.get(<span class="s">'#t-pal'</span>).update({ palette: <span class="s">'candy'</span> });</pre>
+    </div>
+
+    <div class="card"><h3>ظاهر گرافیکی: گرادیان، الگوی چاپی، گوشه‌ها</h3>
+      <table data-bchart="bar" data-bchart-height="220" data-bchart-patterns="true" data-bchart-gradient="false" data-bchart-radius="2">
+        <thead><tr><th>بخش</th><th>بودجه</th></tr></thead>
+        <tbody><tr><td>بازاریابی</td><td>420</td></tr><tr><td>توسعه</td><td>610</td></tr><tr><td>پشتیبانی</td><td>280</td></tr><tr><td>آموزش</td><td>150</td></tr></tbody>
+      </table>
+      <pre><span class="c">// patterns=true برای چاپ سیاه‌وسفید و کوررنگی</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۵ · تنظیمات چیدمان ═══════════════ -->
+<section id="layout">
+  <h2>چیدمان و بخش‌ها</h2>
+  <p class="lead">ارتفاع، راهنمای رنگ، محورها، برچسب‌ها، خطوط مرجع، رنگ سربرگ جدول و CSS دلخواه — همه با پیشوند <code>data-bchart-</code>.</p>
+
+  <div class="grid">
+    <div class="card"><h3>راهنما پایین + عنوان محور + خطوط شبکهٔ کم‌رنگ‌تر</h3>
+      <table data-bchart="bar" data-bchart-height="240" data-bchart-legend="bottom"
+             data-bchart-x-axis='{"title":"محصول"}' data-bchart-y-axis='{"title":"تعداد فروش"}'>
+        <thead><tr><th>محصول</th><th>فروش</th></tr></thead>
+        <tbody><tr><td>کیبورد</td><td>340</td></tr><tr><td>ماوس</td><td>280</td></tr><tr><td>مانیتور</td><td>150</td></tr><tr><td>هدفون</td><td>420</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>ارتفاع ثابت ۱۷۰px و بدون شبکه</h3>
+      <table data-bchart="line" data-bchart-height="170" data-bchart-grid="false" data-bchart-points="true">
+        <thead><tr><th>ساعت</th><th>بازدید</th></tr></thead>
+        <tbody><tr><td>۸</td><td>120</td></tr><tr><td>۱۰</td><td>340</td></tr><tr><td>۱۲</td><td>560</td></tr><tr><td>۱۴</td><td>470</td></tr><tr><td>۱۶</td><td>610</td></tr><tr><td>۱۸</td><td>395</td></tr></tbody>
+      </table>
+      <pre>data-bchart-height=<span class="s">"170"</span>  data-bchart-grid=<span class="s">"false"</span></pre>
+    </div>
+
+    <div class="card"><h3>برچسب‌ها خاموش + راهنمای کنار (start)</h3>
+      <table data-bchart="hstacked" data-bchart-height="210" data-bchart-labels="false" data-bchart-legend="start">
+        <thead><tr><th>تیم</th><th>انجام‌شده</th><th>در جریان</th></tr></thead>
+        <tbody><tr><td>هستهٔ محصول</td><td>34</td><td>12</td></tr><tr><td>زیرساخت</td><td>21</td><td>17</td></tr><tr><td>رابط کاربری</td><td>28</td><td>9</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card"><h3>CSS دلخواه با <code>data-bchart-css</code></h3>
+      <table data-bchart="donut" data-bchart-height="250"
+             data-bchart-css=".bchart-title{font-size:19px;color:#e0245e;letter-spacing:-.3px} .bchart-subtitle{color:#0d9488}"
+             data-bchart-vars='{"radius":"6px"}'>
+        <caption>ترکیب مخاطبان</caption>
+        <thead><tr><th>گروه</th><th>سهم</th></tr></thead>
+        <tbody><tr><td>جوان</td><td>46</td></tr><tr><td>میانسال</td><td>37</td></tr><tr><td>سالمند</td><td>17</td></tr></tbody>
+      </table>
+      <pre>data-bchart-css=<span class="s">".bchart-title{font-size:19px;color:#e0245e}"</span>
+data-bchart-vars=<span class="s">'{"radius":"6px"}'</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۶ · پارامترهای داده ═══════════════ -->
+<section id="params">
+  <h2>پردازش داده</h2>
+  <p class="lead">جمع‌آوری سطرهای تکراری، مرتب‌سازی، فیلتر، محدود کردن، جابه‌جایی سطر و ستون، مقدار دقیق با <code>data-value</code>،
+     پنهان کردن ستون و ادغام سلول‌های <code>colspan/rowspan</code>.</p>
+
+  <div class="grid">
+    <div class="card"><h3>مرتب‌سازی + جمع سطرهای تکراری + فیلتر</h3>
+      <table id="t-params" data-bchart="hbar" data-bchart-height="250"
+             data-bchart-sort="desc" data-bchart-aggregate="sum" data-bchart-filter='{"min":60}'>
+        <thead><tr><th>محصول</th><th>تعداد</th></tr></thead>
+        <tbody>
+          <tr><td>قهوه</td><td>48</td></tr>
+          <tr><td>چای</td><td>35</td></tr>
+          <tr><td>قهوه</td><td>31</td></tr>
+          <tr><td>شکلات</td><td>52</td></tr>
+          <tr><td>آب معدنی</td><td>27</td></tr>
+          <tr><td>چای</td><td>44</td></tr>
+          <tr><td>آب معدنی</td><td>96</td></tr>
+        </tbody>
+      </table>
+      <pre>data-bchart-aggregate=<span class="s">"sum"</span>   <span class="c">// قهوه = 79، چای = 79 …</span>
+data-bchart-sort=<span class="s">"desc"</span>     data-bchart-filter=<span class="s">'{"min":60}'</span>
+<span class="c">// filter هم یک تابع است: data-bchart-filter  از کد:</span>
+BChart(<span class="s">'#t-params'</span>, { filter: r =&gt; r.values[0] &gt;= 60 });</pre>
+    </div>
+
+    <div class="card"><h3>حدود ۵ قلمرو + مابقی در «سایر»</h3>
+      <table data-bchart="pie" data-bchart-height="290" data-bchart-limit="4">
+        <thead><tr><th>قلمرو</th><th>درآمد</th></tr></thead>
+        <tbody><tr><td>آسیای شرقی</td><td>42000</td></tr><tr><td>اروپا</td><td>36500</td></tr><tr><td>خاورمیانه</td><td>28400</td></tr><tr><td>آمریکای شمالی</td><td>24100</td></tr><tr><td>آمریکای جنوبی</td><td>12800</td></tr><tr><td>آفریقا</td><td>9400</td></tr><tr><td>اقیانوسیه</td><td>6100</td></tr></tbody>
+      </table>
+      <pre>data-bchart-limit=<span class="s">"4"</span>   <span class="c">// ۴ تا بزرگ + «سایر»</span></pre>
+    </div>
+
+    <div class="card"><h3>جابه‌جایی سطر و ستون · transpose</h3>
+      <table data-bchart="stacked" data-bchart-height="240" data-bchart-transpose="true">
+        <thead><tr><th>منطقه</th><th>بهار</th><th>تابستان</th><th>پاییز</th></tr></thead>
+        <tbody><tr><td>الکترونیک</td><td>42</td><td>58</td><td>49</td></tr><tr><td>پوشاک</td><td>37</td><td>44</td><td>51</td></tr><tr><td>خانه</td><td>26</td><td>33</td><td>30</td></tr></tbody>
+      </table>
+      <pre>data-bchart-transpose=<span class="s">"true"</span>
+<span class="c">// ماه‌ها ستون می‌شوند و محصولات سطر</span></pre>
+    </div>
+
+    <div class="card"><h3>ادغام سلول + مقدار دقیق + پنهان کردن ستون</h3>
+      <table data-bchart="bar" data-bchart-height="240">
+        <thead><tr><th colspan="2">عملکرد تیم‌ها — نیمهٔ اول سال</th></tr><tr><th>تیم</th><th>اقدام‌ها</th><th data-skip>یادداشت</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="2">هسته</td><td>۱۲٬۴۰۰</td><td data-skip>—</td></tr>
+          <tr><td>۹٬۸۵۰</td><td data-skip>—</td></tr>
+          <tr><td rowspan="2">زیرساخت</td><td>۷٬۶۰۰</td><td data-skip>—</td></tr>
+          <tr><td>۸٬۴۲۰</td><td data-skip>—</td></tr>
+        </tbody>
+      </table>
+      <pre><span class="c">// rowspan پر می‌شود، ستون «یادداشت» با data-skip
+// یا data-bchart-columns='[1]' کنار می‌رود، و
+// «۱۲٬۴۰۰» درست ۱۲۴۰۰ می‌شود (جداکنندهٔ فارسی)</span></pre>
+    </div>
+
+    <div class="card"><h3>رنگ و مقدار از خود سلول</h3>
+      <table data-bchart="bar" data-bchart-height="230">
+        <thead><tr><th>وضعیت</th><th>مقدار</th></tr></thead>
+        <tbody>
+          <tr data-color="#16a37a"><td>سالم</td><td data-value="98.5">۹۸٫۵٪ (۱۹۷ از ۲۰۰)</td></tr>
+          <tr data-color="#f5a81c"><td>در حال بررسی</td><td data-value="71">۷۱٪</td></tr>
+          <tr data-color="#e5484d"><td>خوش‌بینانه</td><td data-value="45">۴۵٪</td></tr>
+          <tr data-color="#6366f1"><td>بدبینانه</td><td data-value="22">۲۲٪</td></tr>
+        </tbody>
+      </table>
+      <pre>&lt;tr <span class="k">data-color</span>=<span class="s">"#16a37a"</span>&gt;
+  &lt;td&gt;سالم&lt;/td&gt;
+  &lt;td <span class="k">data-value</span>=<span class="s">"98.5"</span>&gt;۹۸٫۵٪ (۱۹۷ از ۲۰۰)&lt;/td&gt;
+&lt;/tr&gt;</pre>
+    </div>
+
+    <div class="card"><h3>سطرهای «جمع کل» خودکار حذف می‌شوند</h3>
+      <table data-bchart="bar" data-bchart-height="220">
+        <thead><tr><th>ماه</th><th>فروش</th></tr></thead>
+        <tbody><tr><td>فروردین</td><td>410</td></tr><tr><td>اردیبهشت</td><td>520</td></tr><tr><td>خرداد</td><td>465</td></tr><tr><td>جمع کل</td><td>1395</td></tr></tbody>
+      </table>
+      <pre><span class="c">// data-bchart-skip-totals="false" این کار را خاموش می‌کند
+// برای آبشاری برعکس، جمع کل لازم است و خودش می‌آید</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۷ · ایجاد پویا ═══════════════ -->
+<section id="dynamic">
+  <h2>ایجاد و تغییر پویا</h2>
+  <p class="lead">همهٔ این دکمه‌ها یک نمودار واحد را زنده تغییر می‌دهند — تغییر نوع، پالت، ارتفاع، جابه‌جایی سری‌ها،
+     نمایش جدول و پاک کردن.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3 id="dyn-title">یک نمودار، کنترل کامل</h3>
+      <div id="dyn-target"></div>
+      <div class="row">
+        <button class="btn primary" data-dyn="smooth">خطی نرم</button>
+        <button class="btn" data-dyn="stacked">ستونی انباشته</button>
+        <button class="btn" data-dyn="percent">۱۰۰٪</button>
+        <button class="btn" data-dyn="hbar">افقی</button>
+        <button class="btn" data-dyn="radar">رادار</button>
+        <button class="btn" data-pal2="ocean">پالت ocean</button>
+        <button class="btn" data-pal2="sunset">پالت sunset</button>
+        <button class="btn" id="btn-height">ارتفاع ۴۲۰</button>
+        <button class="btn" id="btn-table">نمایش جدول</button>
+        <button class="btn" id="btn-toggle">مخفی کردن «بازدید»</button>
+        <button class="btn" id="btn-destroy">پاک کردن نمودار</button>
+      </div>
+<pre id="dyn-log" style="min-height:64px"><span class="c">// رویدادها اینجا نوشته می‌شوند…</span></pre>
+      <table id="t-dyn">
+        <thead><tr><th>ماه</th><th>بازدید</th><th>ثبت‌نام</th></tr></thead>
+        <tbody>
+          <tr><td>فروردین</td><td>12400</td><td>840</td></tr>
+          <tr><td>اردیبهشت</td><td>15100</td><td>1020</td></tr>
+          <tr><td>خرداد</td><td>13900</td><td>960</td></tr>
+          <tr><td>تیر</td><td>18700</td><td>1340</td></tr>
+          <tr><td>مرداد</td><td>21200</td><td>1510</td></tr>
+          <tr><td>شهریور</td><td>24600</td><td>1780</td></tr>
+        </tbody>
+      </table>
+      <pre><span class="k">const</span> chart = BChart(<span class="s">'#t-dyn'</span>, { type: <span class="s">'smooth'</span>, toolbar: <span class="k">true</span>, animate: 900 });
+chart.update({ type: <span class="s">'stacked'</span>, palette: <span class="s">'ocean'</span> });
+chart.toggle(<span class="s">'بازدید'</span>);          <span class="c">// یک سری را خاموش/روشن کن</span>
+chart.on(<span class="s">'hover'</span>, info =&gt; console.log(info));
+chart.destroy();                 <span class="c">// جدول سر جایش برمی‌گردد</span></pre>
+    </div>
+
+    <div class="card">
+      <h3>قالب برچسب و راهنمای سفارشی</h3>
+      <div id="tip-target"></div>
+      <table id="t-tip">
+        <thead><tr><th>کانال</th><th>سهم بازار</th></tr></thead>
+        <tbody><tr><td>فیزیکی</td><td>46</td></tr><tr><td>اینترنتی</td><td>34</td></tr><tr><td>اپ اختصاصی</td><td>20</td></tr></tbody>
+      </table>
+      <pre><span class="k">const</span> tip = BChart(<span class="s">'#tip-target'</span>, {
+  target: <span class="s">'#tip-target'</span>, type: <span class="s">'donut'</span>, height: 260,
+  labels: (p) =&gt; `${p.label} — ${p.value}٪`,
+  tooltip: (p) =&gt; `🎯 ${p.label}\nسهم: ${p.value} از ۱۰۰`,
+  center: (info) =&gt; `کل ${info.text}`,
+  onHover: (p) =&gt; console.log(<span class="s">'روی'</span>, p &amp;&amp; p.label),
+});</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۸ · خروجی ═══════════════ -->
+<section id="export">
+  <h2>خروجی گرفتن</h2>
+  <p class="lead">خروجی SVG همهٔ متن و فونت‌های در حال استفاده را در خودش جا می‌دهد، PNG با کیفیت دو برابر می‌سازد
+     و CSV را با BOM می‌نویسد تا اکسل فارسی را درست بخواند.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h3>خروجی از نمودار پایین</h3>
+      <div id="exp-target"></div>
+      <div class="row">
+        <button class="btn primary" id="btn-png">دریافت PNG</button>
+        <button class="btn" id="btn-svg">دریافت SVG</button>
+        <button class="btn" id="btn-csv">دریافت CSV</button>
+        <button class="btn" id="btn-data">نمایش داده در کنسول</button>
+      </div>
+      <table id="t-export">
+        <thead><tr><th>منطقه</th><th>صادرات</th></tr></thead>
+        <tbody><tr><td>شمال</td><td>2400</td></tr><tr><td>غرب</td><td>3150</td></tr><tr><td>شرق</td><td>2780</td></tr><tr><td>جنوب</td><td>1960</td></tr></tbody>
+      </table>
+      <pre><span class="k">await</span> chart.toPNG({ scale: 2 });       <span class="c">// Blob</span>
+<span class="k">await</span> chart.toSVG({ background: <span class="s">'#fff'</span> });
+chart.download(<span class="s">'csv'</span>);                  <span class="c">// فایل را ذخیره می‌کند</span>
+chart.toData();                          <span class="c">// { title, labels, series }</span></pre>
+    </div>
+
+    <div class="card">
+      <h3>چاپ: فقط خود نمودار می‌ماند</h3>
+      <p style="color:var(--muted);font-size:13.5px;margin:0 0 8px">
+        با <kbd>Ctrl/Cmd + P</kbd> چاپ کنید؛ نوار ابزار و راهنما مخفی می‌شوند، رنگ‌ها چاپ می‌شوند و نمودار در یک صفحه جا می‌گیرد.
+        پیش از چاپ، همهٔ انیمیشن‌ها به انتهای خودشان می‌روند تا چیزی ناقص نماند.
+      </p>
+      <table data-bchart="bar" data-bchart-height="200">
+        <thead><tr><th>روز</th><th>تخمین چاپ</th></tr></thead>
+        <tbody><tr><td>شنبه</td><td>180</td></tr><tr><td>یکشنبه</td><td>240</td></tr><tr><td>دوشنبه</td><td>320</td></tr><tr><td>سه‌شنبه</td><td>290</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ ۹ · مرجع API ═══════════════ -->
+<section id="api">
+  <h2>مرجع کوتاه</h2>
+  <p class="lead">همهٔ گزینه‌ها پیش‌فرض دارند؛ هیچ‌کدام لازم نیست. نسخهٔ کامل در کامنت‌های بالای <code>bchart.js</code> است.</p>
+
+  <div class="grid">
+    <div class="card" style="grid-column:1/-1">
+      <table class="api">
+        <tr><th>فراخوانی</th><td><code>BChart('#table')</code> · <code>BChart('#table', 'line')</code> · <code>BChart('#table', { … })</code> · <code>BChart.all('table')</code> · <code>BChart.auto()</code></td></tr>
+        <tr><th>نوع</th><td><code>type</code> — ۲۷ نوع: bar, hbar, stacked, hstacked, percent, hpercent, line, smooth, step, area, stackedArea, combo, lollipop, waterfall, pie, donut, semi, polar, radial, gauge, radar, scatter, bubble, heatmap, treemap, funnel, sparkline</td></tr>
+        <tr><th>داده</th><td><code>labelColumn</code>, <code>columns</code>, <code>transpose</code>, <code>aggregate</code> (sum/avg/min/max/count), <code>filter</code>, <code>sort</code>, <code>limit</code>, <code>skipTotals</code>, <code>decimalMark</code></td></tr>
+        <tr><th>متن و عدد</th><td><code>title</code>, <code>subtitle</code>, <code>lang</code> (fa/en), <code>digits</code> (fa/ar/en), <code>format</code> (auto/compact/Intl/تابع), <code>decimals</code>, <code>prefix</code>, <code>suffix</code>, <code>strings</code></td></tr>
+        <tr><th>ظاهر</th><td><code>theme</code> (light/dark/midnight/glass/paper/minimal), <code>palette</code>, <code>colorBy</code>, <code>card</code>, <code>gradient</code>, <code>patterns</code>, <code>radius</code>, <code>barWidth</code>, <code>curve</code>, <code>points</code>, <code>hole</code>, <code>max</code>, <code>zones</code>, <code>vars</code>, <code>css</code>, <code>className</code></td></tr>
+        <tr><th>بخش‌ها</th><td><code>legend</code> (top/bottom/start/end), <code>labels</code> (auto/inside/قالب/تابع), <code>total</code>, <code>center</code>, <code>grid</code>, <code>tooltip</code>, <code>xAxis</code>, <code>yAxis</code>, <code>y2Axis</code>, <code>lines</code>, <code>average</code>, <code>series</code>, <code>toolbar</code></td></tr>
+        <tr><th>رفتار</th><td><code>animate</code>, <code>watch</code> (تغییر جدول → رسم دوباره), <code>onClick</code>, <code>onHover</code>, <code>onToggle</code>, <code>onRender</code></td></tr>
+        <tr><th>متدها</th><td><code>update()</code> · <code>toggle()</code> · <code>showTable()</code> · <code>destroy()</code> · <code>on()</code> · <code>toPNG()</code> · <code>toSVG()</code> · <code>toCSV()</code> · <code>toData()</code> · <code>download()</code></td></tr>
+        <tr><th>ایستا</th><td><code>BChart.defaults</code> · <code>BChart.types</code> · <code>BChart.palettes</code> · <code>BChart.themes</code> · <code>BChart.read()</code> · <code>BChart.theme('name', {…})</code> · <code>BChart.palette('name', […])</code> · <code>BChart.register('name', {…})</code> · <code>BChart.addCSS()</code> · <code>BChart.css</code></td></tr>
+        <tr><th>CSS</th><td>هر قانون داخل <code>bchart.js</code> با کلاس‌های ساده نوشته شده و با کلاس‌های خودتان قابل بازنویسی است:
+          <code>.bchart</code> (کارت) · <code>.bchart-title</code> · <code>.bchart-key</code> (راهنما) · <code>.bchart-tick</code> · <code>.bchart-value</code> ·
+          <code>.bchart-bar</code> · <code>.bchart-line</code> · <code>.bchart-slice</code> · <code>.bchart-tip</code> · …
+          و متغیرهای <code>--bchart-bg</code>، <code>--bchart-text</code>، <code>--bchart-color-1…10</code>.</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>BChart v1.0.0 — GPL-3.0 · بدون هیچ وابستگی خارجی · تنها یک فایل <code>bchart.js</code></footer>
+</div>
+
+<script>
+/* ───────── نمونه‌های پویا ───────── */
+const log = (text) => {
+  const el = document.getElementById('dyn-log');
+  el.textContent = `hover → ${text}`;
+};
+
+const chart = BChart('#t-dyn', {
+  target: '#dyn-target', type: 'smooth', palette: 'aurora',
+  height: 300, animate: 900, toolbar: ['type', 'download'],
+  legend: 'bottom',
+  onHover: info => log(info ? `${info.label} · ${info.points.map(p => `${p.series}: ${p.text}`).join(' / ')}` : '—'),
+  onClick: info => log(`click → ${info.label}`),
+});
+
+document.querySelectorAll('[data-dyn]').forEach(btn => btn.addEventListener('click', () => chart.update({ type: btn.dataset.dyn })));
+document.querySelectorAll('[data-pal2]').forEach(btn => btn.addEventListener('click', () => chart.update({ palette: btn.dataset.pal2 })));
+document.getElementById('btn-height').addEventListener('click', () => chart.update({ height: chart.o.height === 420 ? 300 : 420 }));
+document.getElementById('btn-table').addEventListener('click', function () { chart.showTable(!chart.asTable); this.textContent = chart.asTable ? 'نمایش نمودار' : 'نمایش جدول'; });
+document.getElementById('btn-toggle').addEventListener('click', function () { chart.toggle('بازدید'); const s = chart.model.series.find(x => x.name === 'بازدید'); this.textContent = s && chart.off.has(s.key) ? 'نمایش «بازدید»' : 'مخفی کردن «بازدید»'; });
+document.getElementById('btn-destroy').addEventListener('click', function () {
+  chart.destroy();
+  this.textContent = 'بازسازی نمودار';
+  this.onclick = () => location.reload();
+});
+
+/* ───────── نمونهٔ دوم: راهنمای سفارشی ───────── */
+const tip = BChart('#t-tip', {
+  target: '#tip-target', type: 'donut', height: 270, theme: 'light',
+  labels: p => `${p.label} — ${p.value}٪`,
+  tooltip: p => `🎯 ${p.label}\nسهم: ${p.value} از ۱۰۰`,
+  center: info => `کل ${info.text}`,
+});
+
+/* ───────── خروجی‌ها ───────── */
+const out = BChart('#t-export', { target: '#exp-target', type: 'bar', height: 260, theme: 'dark', title: 'صادرات مناطق' });
+document.getElementById('btn-png').addEventListener('click', () => out.download('png'));
+document.getElementById('btn-svg').addEventListener('click', () => out.download('svg'));
+document.getElementById('btn-csv').addEventListener('click', () => out.download('csv'));
+document.getElementById('btn-data').addEventListener('click', () => console.log('toData():', out.toData()));
+
+/* ───────── پالت‌ها ───────── */
+document.querySelectorAll('[data-pal]').forEach(btn => btn.addEventListener('click', () => {
+  let palette = btn.dataset.pal;
+  if (palette.startsWith('[')) palette = JSON.parse(palette);
+  BChart.get('#t-pal').update({ palette: palette || null });
+}));
+</script>
+</body>
+</html>
